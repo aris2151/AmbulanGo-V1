@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>AmbulanGo — Layanan Ambulans Profesional & Cepat</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- PWA Manifest & Icons -->
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#E11D48">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192x192.png">
+    <link rel="apple-touch-icon" href="/icon-192x192.png">
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Note: Using free OpenStreetMap services (Nominatim for geocoding, OSRM for routing) -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+    <a href="#" class="logo">
+        <div class="logo-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg></div>
+        Ambulan<span>Go</span>
+    </a>
+    <div class="badge-live">24/7 Aktif</div>
+</header>
+
+<div class="hero">
+    <h1>Layanan Ambulans<br><span>Cepat & Terpercaya</span></h1>
+    <p>Kalkulasi tarif otomatis, SOS satu klik, dan standby medis event sosial.</p>
+</div>
+
+<div class="tabs-wrapper">
+    <div class="tabs">
+        <button type="button" class="tab-btn active" data-tab="reguler"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/><path d="M12 6v6l4 2"/></svg><span>Reguler</span></button>
+        <button type="button" class="tab-btn sos-tab" data-tab="sos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="9"/><path d="M12 7v5M12 16h.01"/></svg><span>SOS</span></button>
+        <button type="button" class="tab-btn" data-tab="event"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/><path d="M3 9h18M9 3v6"/></svg><span>Event</span></button>
+        <button type="button" class="tab-btn" data-tab="guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><span>Panduan</span></button>
+    </div>
+</div>
+
+<main class="main">
+
+<!-- TAB 1: LAYANAN REGULER -->
+<div id="panel-reguler" class="panel active">
+    <div class="reguler-grid">
+        <!-- MAP -->
+        <div class="card map-card">
+            <div class="card-header">
+                <div class="card-header-icon" style="background: rgba(14,165,233,0.1); border-color: rgba(14,165,233,0.2);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg></div>
+                <div><h3>Peta Interaktif</h3><p>Geser pin biru (A) dan merah (B) untuk menentukan titik jemput & tujuan.</p></div>
+            </div>
+            <div class="card-body" style="padding:12px;">
+                <div class="map-actions"><button type="button" class="btn btn-outline" id="btnRefreshGPS">🔄 Refresh GPS</button></div>
+                <div id="backendStatus" class="backend-status hidden" aria-live="polite" role="status">Status backend: memeriksa...</div>
+                <div class="map-container-wrapper" style="position: relative;">
+                    <div id="map" class="map-container"></div>
+                    <button type="button" class="floating-gps-btn" id="btnLocatePicker" title="Lokasi Terkini" aria-label="Lokasi Terkini">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/><line x1="12" y1="1" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="23"/><line x1="1" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="23" y2="12"/></svg>
+                    </button>
+                </div>
+                <!-- Route Status Bar -->
+                <div id="routeStatusBar" class="route-status route-status-loading hidden">🔄 Menghitung rute...</div>
+            </div>
+        </div>
+
+        <!-- FORM -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-header-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div>
+                <div><h3>Detail Pemesanan</h3><p>Kalkulator tarif ojek online instan</p></div>
+            </div>
+            <div class="card-body">
+                <!-- Lokasi Penjemputan -->
+                <div class="form-group">
+                    <label class="form-label" for="asal">Lokasi Penjemputan</label>
+                    <div class="input-search-wrapper">
+                        <div class="input-wrapper">
+                            <span class="input-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg></span>
+                            <input type="text" id="asal" class="form-input" placeholder="Ketik lokasi penjemputan..." required autocomplete="off">
+                        </div>
+                        <button type="button" class="btn-search-addr" id="btnSearchAsal" title="Cari alamat" aria-label="Cari lokasi penjemputan">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        </button>
+                    </div>
+                    <div id="suggestionsAsal" class="geocode-suggestions hidden"></div>
+                    <p id="currentLocationHint" class="form-hint">Geser pin biru 📍 di peta, atau ketik & tekan 🔍 untuk cari alamat.</p>
+                </div>
+
+                <!-- Lokasi Tujuan -->
+                <div class="form-group">
+                    <label class="form-label" for="tujuan">Lokasi Tujuan / RS</label>
+                    <div class="input-search-wrapper">
+                        <div class="input-wrapper">
+                            <span class="input-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polygon points="12 8 8 12 12 16 16 12"/></svg></span>
+                            <input type="text" id="tujuan" class="form-input" placeholder="Cari nama RS, klinik, atau alamat..." required autocomplete="off">
+                        </div>
+                        <button type="button" class="btn-search-addr" id="btnSearchTujuan" title="Cari alamat" aria-label="Cari lokasi tujuan">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        </button>
+                    </div>
+                    <div id="suggestionsTujuan" class="geocode-suggestions hidden"></div>
+                    <p class="form-hint">Geser pin merah 📍 di peta atau ketik nama RS & tekan 🔍 untuk mencari.</p>
+                </div>
+
+                <!-- Jenis Layanan -->
+                <div class="form-group">
+                    <label class="form-label" for="jenisAmbulans">Jenis Layanan Unit</label>
+                    <div class="input-wrapper"><span class="input-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="1" y="3" width="15" height="13" rx="2" ry="2"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></span><select id="jenisAmbulans" class="form-select" aria-label="Jenis Layanan Unit"><option value="Transportasi">🚐 Transportasi (Pasien Stabil/Kontrol)</option><option value="Jenazah">🕊️ Jenazah (Peti / Pelbed Khusus)</option></select></div>
+                </div>
+
+                <!-- Opsi Transportasi (Pulang Pergi) -->
+                <div class="form-group" id="transportOptions">
+                    <label class="form-label">Opsi Pasien Kontrol</label>
+                    <div class="checkbox-group">
+                        <label class="checkbox-label"><input type="checkbox" id="isPP"><span>↩️ Rute Pulang-Pergi (PP)</span></label>
+                    </div>
+                </div>
+
+                <!-- Waktu Tunggu (Tampil jika PP dicentang) -->
+                <div class="form-group hidden" id="waktuTungguContainer">
+                    <label class="form-label" for="waktuTunggu">Waktu Tunggu di RS (Tarif Rp 10.000/jam)</label>
+                    <div class="input-wrapper"><span class="input-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span><select id="waktuTunggu" class="form-select" aria-label="Waktu Tunggu di RS"><option value="0">Tidak Menunggu (Drop Off)</option><option value="1">Menunggu ± 1 Jam (+Rp 10.000)</option><option value="2">Menunggu ± 2 Jam (+Rp 20.000)</option><option value="3">Menunggu ± 3 Jam (+Rp 30.000)</option></select></div>
+                </div>
+
+                <!-- Opsi Jenazah (Tampil jika unit Jenazah dipilih) -->
+                <div class="form-group hidden" id="jenazahOptions">
+                    <label class="form-label">Tambahan Ambulan Jenazah</label>
+                    <div class="checkbox-group">
+                        <label class="checkbox-label"><input type="checkbox" id="petiMati"> <span>⚰️ Peti Mati Eksklusif (+Rp 1.800.000)</span></label>
+                        <label class="checkbox-label"><input type="checkbox" id="formalin"> <span>🧪 Pengawetan Formalin Medis (+Rp 1.800.000)</span></label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="placeholder" class="card"><div class="card-body" style="text-align:center; padding:48px 20px;"><div style="width:60px;height:60px;background:rgba(255,255,255,0.03);border-radius:50%;margin:0 auto 16px;display:flex;align-items:center;justify-content:center;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--slate-500)" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div><p style="color:var(--slate-400);font-size:0.85rem;">Klik tombol <strong>Hitung Estimasi & Rute</strong> di atas<br>untuk mendapatkan rincian tarif real-time.</p></div></div>
+
+    <div id="loading" class="card hidden"><div class="loading-overlay"><div class="ambulance-loader"><div class="spinner-glow"></div><svg style="position:absolute; top:20px; left:20px; width:40px; height:40px; fill:var(--primary);" viewBox="0 0 24 24"><path d="M19 10.5V13h-2v-2.5h-3V8h3V5.5h2V8h3v2.5h-3zm-13 .5h3v2H6v-2zm13 3.5c.8 0 1.5.7 1.5 1.5s-.7 1.5-1.5 1.5-1.5-.7-1.5-1.5.7-1.5 1.5-1.5zm-13 0c.8 0 1.5.7 1.5 1.5S6.8 17 6 17s-1.5-.7-1.5-1.5.7-1.5 1.5-1.5zm11.2-6.5h-5.2v8h2c0-1.1.9-2 2-2s2 .9 2 2h1v-4l-1.8-4zM2 13h2v2H2v-2z"/></svg></div><p style="color:white;font-weight:600;">Mengevaluasi Rute via Google Maps...</p><p style="color:var(--slate-400);font-size:0.75rem;margin-top:4px;">Sedang menghitung estimasi jarak & biaya terbaik</p></div></div>
+
+    <div id="panelHasil" class="result-card hidden">
+        <div id="backendOfflineBanner" class="backend-offline hidden"><span id="backendOfflineText">Mode offline: Backend tidak tersedia.</span><a id="btnWANegosiasiBanner" class="btn btn-whatsapp" target="_blank">Hubungi via WhatsApp</a></div>
+        <div class="result-header"><div style="font-size:0.75rem;color:var(--slate-400);text-transform:uppercase;letter-spacing:0.5px;">Estimasi Total Biaya</div><div id="txtTotal" class="total">Rp 0</div></div>
+        <div class="result-body">
+            <div class="result-meta">
+                <div class="result-meta-row"><span>Rute Penjemputan:</span><span class="val" id="txtAsalRiil">—</span></div>
+                <div class="result-meta-row"><span>Rute RS Tujuan:</span><span class="val" id="txtTujuanRiil">—</span></div>
+                <div class="result-meta-row" style="border-top:1px solid rgba(255,255,255,0.08); margin-top:10px; padding-top:10px;"><span style="font-weight:600;color:white;">Total Jarak Kendaraan:</span><span class="val" id="txtTotalJarak" style="color:var(--primary);font-weight:700;">—</span></div>
+                <div class="result-meta-row"><span>Estimasi Durasi Perjalanan:</span><span class="val" id="txtDurasi">—</span></div>
+                <div class="result-meta-row"><span>Asal Estimasi:</span><span class="val" id="txtEstimationSource">—</span></div>
+            </div>
+            <div class="result-breakdown">
+                <div class="breakdown-row"><span>Tarif Dasar (incl. 5 km):</span><span id="cTarifDasar">Rp -</span></div>
+                <div class="breakdown-row"><span>Tarif Jarak Tambahan:</span><span id="cTarifJarak">Rp -</span></div>
+                <div class="breakdown-row hidden" id="rowPP"><span>Biaya Pulang-Pergi (x2):</span><span id="cBiayaPP">Rp -</span></div>
+                <div class="breakdown-row"><span>Biaya Tunggu:</span><span id="cBiayaTunggu">Rp -</span></div>
+                <div class="breakdown-row hidden" id="rowJenazahExtras"><span>Tambahan Jenazah:</span><span id="cBiayaJenazah">Rp -</span></div>
+            </div>
+            <div class="result-action">
+                <button type="button" class="btn btn-outline" id="btnNavigateGMaps" style="width:100%;margin-bottom:8px;" title="Buka di Google Maps native untuk GPS akurat">🗺️ Navigasi via Google Maps</button>
+                <a id="btnWA" target="_blank" class="btn btn-whatsapp">Konfirmasi Ambulans via WhatsApp</a>
+            </div>
+        </div>
+    </div>
+    <div class="tip-box"><strong>ℹ️ Catatan Penting:</strong> Kalkulasi tarif didasarkan atas perhitungan rute Maps secara real-time. Biaya sudah termasuk bahan bakar & kru medis bersertifikat.</div>
+</div>
+
+<!-- TAB 2: SOS (tidak diubah, tetap seperti sebelumnya) -->
+<div id="panel-sos" class="panel sos-panel">
+    <div class="sos-hero">
+        <h2>🚨 Tombol Darurat SOS</h2>
+        <p>Tekan tombol besar di bawah ini untuk segera mengirim koordinat GPS dan peringatan kritis ke tim tanggap medis kami.</p>
+        <button type="button" class="btn-sos" id="btnSOSCepat">KIRIM SOS SEKARANG</button>
+        <div><div id="gpsStatus" class="gps-status detecting"><div class="gps-dot"></div><span>Mendeteksi Lokasi GPS...</span></div></div>
+        <div id="gpsCoords" style="font-size:0.75rem;margin-top:8px;font-family:monospace;color:var(--slate-400);"></div>
+        <div id="gpsFallbackNotice" class="tip-box hidden" style="border-left-color:#F59E0B;margin-top:12px;font-size:0.82rem;color:var(--slate-200);">Jika GPS tidak tersedia, sistem akan menggunakan estimasi lokasi jaringan. Untuk GPS akurat, jalankan halaman dari HTTPS atau embed Google Sites dengan <code>allow="geolocation"</code>.</div>
+        <button type="button" id="btnRetryGPS" class="btn btn-outline hidden" style="margin-top:12px;">Coba Ulang Deteksi GPS</button>
+    </div>
+    <div class="sos-divider">Atau Lengkapi Laporan Informasi Darurat</div>
+    <div class="card">
+        <div class="card-header"><div class="card-header-icon" style="background:rgba(239,68,68,0.1);border-color:rgba(239,68,68,0.2);"><svg style="stroke:#EF4444;" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg></div><div><h3>Formulir Laporan Medis</h3><p>Membantu kru kami menyiapkan peralatan darurat yang tepat sebelum tiba</p></div></div>
+        <div class="card-body">
+            <div class="form-grid"><div class="form-group"><label class="form-label" for="sos-nama">Nama Pelapor</label><div class="input-wrapper"><span class="input-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span><input type="text" id="sos-nama" class="form-input" placeholder="Nama Anda/Keluarga" required></div></div><div class="form-group"><label class="form-label" for="sos-telepon">Nomor Telepon Hubung</label><div class="input-wrapper"><span class="input-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span><input type="tel" id="sos-telepon" class="form-input" placeholder="Contoh: 08123456789" required></div></div></div>
+            <div class="form-group"><label class="form-label" for="sos-alamat">Keterangan Lokasi Tambahan</label><div class="input-wrapper"><span class="input-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span><input type="text" id="sos-alamat" class="form-input" placeholder="Nama jalan, patokan, nomor rumah/kamar" required></div></div>
+            <div class="form-grid"><div class="form-group"><label class="form-label" for="sos-kondisi">Kondisi Utama Pasien</label><div class="input-wrapper"><span class="input-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span><select id="sos-kondisi" class="form-select" aria-label="Kondisi Utama Pasien"><option>Tidak Sadarkan Diri / Pingsan</option><option>Sesak Napas Berat</option><option>Kecelakaan Lalu Lintas / Cedera Parah</option><option>Nyeri Dada Kiri Hebat / Serangan Jantung</option><option>Stroke Mendadak / Lumpuh Sebelah</option><option>Persalinan Darurat</option><option>Demam Kejang Anak</option></select></div></div><div class="form-group"><label class="form-label" for="sos-jumlah">Jumlah Korban / Pasien</label><div class="input-wrapper"><span class="input-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><select id="sos-jumlah" class="form-select" aria-label="Jumlah Korban / Pasien"><option>1 Pasien</option><option>2 Pasien</option><option>3 Pasien</option><option>Lebih dari 3 Pasien</option></select></div></div></div>
+            <button type="button" class="btn btn-danger" id="btnSOSLengkap">Kirim SOS + Detail Laporan</button>
+        </div>
+    </div>
+    <div class="tip-box" style="border-left-color:#EF4444;"><strong>⚠️ Peringatan Kritis:</strong> Fitur SOS hanya digunakan untuk darurat medis nyata. Penyalahgunaan tombol dapat dikenakan sanksi pidana. Respons armada 2–5 menit.</div>
+</div>
+
+<!-- TAB 3: EVENT (Layanan Medis Event Standby) -->
+<div id="panel-event" class="panel event-panel">
+    <!-- wizard step indicator -->
+    <div class="step-indicator">
+        <div class="step active" id="step-1" data-step="1"></div>
+        <div class="step" id="step-2" data-step="2"></div>
+        <div class="step" id="step-3" data-step="3"></div>
+    </div>
+
+    <!-- STEP 1: INFORMASI PIC & KONTAK -->
+    <div id="event-step-1" class="event-step card">
+        <div class="card-header">
+            <div class="card-header-icon" style="background: rgba(59,130,246,0.1); border-color: rgba(59,130,246,0.2);"><svg viewBox="0 0 24 24" fill="none" stroke="#3B82F6" stroke-width="2.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
+            <div><h3>Informasi PIC & Kontak</h3><p>Langkah 1 dari 3: Isi detail penanggung jawab acara</p></div>
+        </div>
+        <div class="card-body">
+            <div class="form-group">
+                <label class="form-label" for="ev-nama">Nama Lengkap PIC</label>
+                <div class="input-wrapper">
+                    <span class="input-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+                    <input type="text" id="ev-nama" class="form-input" placeholder="Contoh: Budi Santoso" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="ev-org">Nama Organisasi / Perusahaan</label>
+                <div class="input-wrapper">
+                    <span class="input-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7v10c0 2 2 3 4 3h8c2 0 4-1 4-3V7c0-2-2-3-4-3H8c-2 0-4 1-4 3z"/><path d="M9 22V12h6v10"/></svg></span>
+                    <input type="text" id="ev-org" class="form-input" placeholder="Contoh: PT Medika Jaya / Karang Taruna" required>
+                </div>
+            </div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label" for="ev-telp">Nomor WhatsApp PIC</label>
+                    <div class="input-wrapper">
+                        <span class="input-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span>
+                        <input type="tel" id="ev-telp" class="form-input" placeholder="Contoh: 081225044520" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="ev-email">Email PIC (Opsional)</label>
+                    <div class="input-wrapper">
+                        <span class="input-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></span>
+                        <input type="email" id="ev-email" class="form-input" placeholder="Contoh: pic@gmail.com">
+                    </div>
+                </div>
+            </div>
+            <button type="button" class="btn btn-primary" id="eventNextBtn1">Lanjut ke Detail Acara</button>
+        </div>
+    </div>
+
+    <!-- STEP 2: DETAIL ACARA & SPESIFIKASI -->
+    <div id="event-step-2" class="event-step card hidden">
+        <div class="card-header">
+            <div class="card-header-icon" style="background: rgba(16,185,129,0.1); border-color: rgba(16,185,129,0.2);"><svg viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg></div>
+            <div><h3>Detail Acara & Spesifikasi</h3><p>Langkah 2 dari 3: Isi informasi seputar pelaksanaan acara</p></div>
+        </div>
+        <div class="card-body">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label" for="ev-event">Nama / Jenis Acara</label>
+                    <div class="input-wrapper">
+                        <span class="input-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/><path d="M3 9h18M9 3v6"/></svg></span>
+                        <input type="text" id="ev-event" class="form-input" placeholder="Contoh: Konser Musik / Marathon" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="ev-tanggal">Tanggal Pelaksanaan</label>
+                    <div class="input-wrapper">
+                        <span class="input-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
+                        <input type="date" id="ev-tanggal" class="form-input" required>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="ev-lokasi">Alamat Lengkap & Lokasi Acara</label>
+                <div class="input-wrapper">
+                    <span class="input-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span>
+                    <input type="text" id="ev-lokasi" class="form-input" placeholder="Contoh: Stadion Utama Gelora Bung Karno" required>
+                </div>
+            </div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label" for="ev-venue">Tipe Venue Acara</label>
+                    <div class="input-wrapper">
+                        <span class="input-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span>
+                        <select id="ev-venue" class="form-select" aria-label="Tipe Venue Acara">
+                            <option value="Outdoor / Lapangan Terbuka">Outdoor / Lapangan Terbuka</option>
+                            <option value="Indoor / Dalam Gedung">Indoor / Dalam Gedung</option>
+                            <option value="Semi-Outdoor">Semi-Outdoor</option>
+                            <option value="Jalan Raya (Marathon/Pawai)">Jalan Raya (Marathon/Pawai)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="ev-peserta">Estimasi Jumlah Peserta</label>
+                    <div class="input-wrapper">
+                        <span class="input-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+                        <select id="ev-peserta" class="form-select" aria-label="Estimasi Jumlah Peserta">
+                            <option value="Kecil (< 100 orang)">Kecil (< 100 orang)</option>
+                            <option value="Sedang (100 - 500 orang)">Sedang (100 - 500 orang)</option>
+                            <option value="Besar (500 - 1500 orang)">Besar (500 - 1500 orang)</option>
+                            <option value="Sangat Besar (> 1500 orang)">Sangat Besar (> 1500 orang)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label" for="ev-perawat">Kebutuhan Tenaga Perawat</label>
+                    <div class="input-wrapper">
+                        <span class="input-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span>
+                        <select id="ev-perawat" class="form-select" aria-label="Kebutuhan Tenaga Perawat">
+                            <option value="1 Orang Perawat Siaga">1 Orang Perawat Siaga</option>
+                            <option value="2 Orang Perawat Siaga">2 Orang Perawat Siaga</option>
+                            <option value="3 Orang Perawat Siaga">3 Orang Perawat Siaga</option>
+                            <option value="Tim Medis Lengkap (Dokter + Perawat)">Tim Medis Lengkap (Dokter + Perawat)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="ev-durasi">Durasi Standby Medis</label>
+                    <div class="input-wrapper">
+                        <span class="input-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>
+                        <select id="ev-durasi" class="form-select" aria-label="Durasi Standby Medis">
+                            <option value="Setengah Hari (< 5 Jam)">Setengah Hari (< 5 Jam)</option>
+                            <option value="Satu Hari Penuh (5 - 10 Jam)">Satu Hari Penuh (5 - 10 Jam)</option>
+                            <option value="Multi-Hari / Event Panjang">Multi-Hari / Event Panjang</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div style="display:flex; gap:12px;">
+                <button type="button" class="btn btn-outline" id="eventBackBtn2" style="width:40%;">Kembali</button>
+                <button type="button" class="btn btn-primary" id="eventNextBtn2" style="width:60%;">Lanjut ke Kebutuhan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- STEP 3: KEBUTUHAN TAMBAHAN & KONFIRMASI -->
+    <div id="event-step-3" class="event-step card hidden">
+        <div class="card-header">
+            <div class="card-header-icon" style="background: rgba(225,29,72,0.1); border-color: rgba(225,29,72,0.2);"><svg viewBox="0 0 24 24" fill="none" stroke="#E11D48" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+            <div><h3>Kebutuhan Medis Tambahan</h3><p>Langkah 3 dari 3: Pilih fasilitas medis pendukung & selesaikan</p></div>
+        </div>
+        <div class="card-body">
+            <div class="form-group">
+                <label class="form-label">Peralatan / Fasilitas Ekstra</label>
+                <div class="checkbox-group">
+                    <label class="checkbox-label"><input type="checkbox" class="ev-extra" value="Tabung Oksigen Ekstra"><span>🌬️ Tabung Oksigen Ekstra</span></label>
+                    <label class="checkbox-label"><input type="checkbox" class="ev-extra" value="Defibrillator Otomatis (AED)"><span>⚡ Defibrillator (AED)</span></label>
+                    <label class="checkbox-label"><input type="checkbox" class="ev-extra" value="Tenda Medis Lapangan"><span>🎪 Tenda Medis Lapangan</span></label>
+                    <label class="checkbox-label"><input type="checkbox" class="ev-extra" value="Kursi Roda & Tandu Lipat"><span>♿ Kursi Roda & Tandu</span></label>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="ev-catatan">Catatan / Kebutuhan Khusus Medis</label>
+                <div class="input-wrapper">
+                    <textarea id="ev-catatan" class="form-textarea" placeholder="Tuliskan di sini jika ada instruksi khusus medis atau kebutuhan khusus lainnya..."></textarea>
+                </div>
+            </div>
+            <div style="display:flex; gap:12px; margin-top:20px;">
+                <button type="button" class="btn btn-outline" id="eventBackBtn3" style="width:40%;">Kembali</button>
+                <button type="button" class="btn btn-danger" id="eventSubmitBtn" style="width:60%;">Kirim Permintaan Event</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- TAB 4: PANDUAN APLIKASI -->
+<div id="panel-guide" class="panel">
+    <div class="card guide-card-about">
+        <div class="card-header"><div class="card-header-icon"><svg style="stroke:#3B82F6;" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/></svg></div><div><h3>📱 Tentang AmbulanGo</h3><p>Layanan ambulans modern dengan kalkulasi tarif real-time</p></div></div>
+        <div class="card-body guide-content"><div class="about-box"><p><strong>AmbulanGo</strong> adalah layanan pemesanan ambulans berbasis web dengan teknologi GPS terintegrasi dan kalkulasi tarif otomatis berdasarkan jarak real-time.</p><div class="feature-grid"><div class="feature-item"><div class="feature-icon">🚑</div><div class="feature-label">2 Jenis Unit</div></div><div class="feature-item"><div class="feature-icon">🎯</div><div class="feature-label">Tarif Akurat</div></div><div class="feature-item"><div class="feature-icon">📍</div><div class="feature-label">GPS Real-time</div></div><div class="feature-item"><div class="feature-icon">🤝</div><div class="feature-label">Event Sosial</div></div></div></div></div>
+    </div>
+    <div class="card guide-card-quick">
+        <div class="card-header"><div class="card-header-icon"><svg style="stroke:var(--green);" viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div><div><h3>⚡ Cara Penggunaan Cepat</h3><p>4 langkah mudah untuk memesan ambulans</p></div></div>
+        <div class="card-body guide-content"><div class="quick-guide-steps"><div class="step-card"><div class="step-number">1</div><div class="step-content"><h4>📍 Isi Lokasi</h4><p>Tekan tombol GPS atau ketik alamat penjemputan & tujuan</p></div></div><div class="step-card"><div class="step-number">2</div><div class="step-content"><h4>🚐 Pilih Unit</h4><p>Pilih jenis ambulans sesuai kebutuhan medis pasien</p></div></div><div class="step-card"><div class="step-number">3</div><div class="step-content"><h4>💰 Lihat Harga</h4><p>Sistem otomatis menghitung tarif berdasarkan jarak Google Maps</p></div></div><div class="step-card"><div class="step-number">4</div><div class="step-content"><h4>✅ Konfirmasi</h4><p>Klik tombol WhatsApp untuk mengkonfirmasi pemesanan</p></div></div></div></div>
+    </div>
+</div>
+
+</main>
+
+<footer>&copy; 2026 AmbulanGo — Layanan Siaga Darurat 24 Jam</footer>
+
+<!-- Scripts -->
+<script src="config.js"></script>
+<script src="calculator.js"></script>
+<script src="ui.js"></script>
+<script src="map.js"></script>
+<script src="reguler.js"></script>
+<script src="sos.js"></script>
+<script src="event.js"></script>
+<script src="main.js"></script>
+
+<!-- Custom Install Popup untuk Android PWA -->
+<div id="installPopup" class="install-popup hidden">
+    <div class="install-popup-content">
+        <button class="install-close" id="closeInstallPopup">&times;</button>
+        <div class="install-icon">🚑</div>
+        <h3>Pasang AmbulanGo</h3>
+        <p>Install aplikasi ini ke home screen untuk akses cepat, tanpa alamat website, dan hemat kuota internet.</p>
+        <button id="installAppBtn" class="btn btn-primary" style="width:100%; margin-bottom:8px;">📲 Install Sekarang</button>
+        <button id="installLaterBtn" class="btn btn-outline" style="width:100%;">Nanti Saja</button>
+    </div>
+</div>
+
+<!-- Service Worker Registration & PWA Init -->
+<script>
+  // Register Service Worker untuk offline support & caching
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js')
+      .then(reg => console.log('✅ Service Worker registered'))
+      .catch(err => console.log('❌ Service Worker registration failed:', err));
+  }
+
+  // PWA Install Prompt Handling
+  let deferredPrompt = null;
+  const installPopup = document.getElementById('installPopup');
+  const installBtn = document.getElementById('installAppBtn');
+  const laterBtn = document.getElementById('installLaterBtn');
+  const closeBtn = document.getElementById('closeInstallPopup');
+
+  // Tangkap event beforeinstallprompt dari browser
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    // Tampilkan pop-up kustom kita
+    if (installPopup) installPopup.classList.remove('hidden');
+  });
+
+  installBtn?.addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    console.log(`User install response: ${outcome}`);
+    deferredPrompt = null;
+    if (installPopup) installPopup.classList.add('hidden');
+  });
+
+  function hideInstallPopup() {
+    if (installPopup) installPopup.classList.add('hidden');
+    localStorage.setItem('installPromptDismissed', Date.now());
+  }
+
+  laterBtn?.addEventListener('click', hideInstallPopup);
+  closeBtn?.addEventListener('click', hideInstallPopup);
+
+  // Jangan tampilkan jika sudah dismiss dalam 7 hari
+  const dismissed = localStorage.getItem('installPromptDismissed');
+  if (dismissed && (Date.now() - parseInt(dismissed) < 7 * 24 * 60 * 60 * 1000)) {
+    if (installPopup) installPopup.classList.add('hidden');
+  }
+
+  // Sembunyikan jika sudah terinstall (standalone mode)
+  if (window.matchMedia('(display-mode: standalone)').matches) {
+    if (installPopup) installPopup.classList.add('hidden');
+  }
+</script>
+
+<div id="toast" class="toast hidden" aria-live="polite" role="status"></div>
+</body>
+</html>

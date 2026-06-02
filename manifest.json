@@ -1,0 +1,42 @@
+{
+  "name": "AmbulanGo - Layanan Ambulans Profesional & Cepat",
+  "short_name": "AmbulanGo",
+  "description": "Layanan ambulans cepat dengan kalkulasi tarif real-time, SOS 1-klik, dan standby medis event sosial",
+  "start_url": "/index.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#E11D48",
+  "background_color": "#090D16",
+  "categories": ["medical", "utilities"],
+  "icons": [
+    {
+      "src": "icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Layanan Reguler",
+      "short_name": "Reguler",
+      "description": "Pesan ambulans dengan kalkulasi tarif real-time",
+      "url": "/index.html?tab=reguler",
+      "icons": [{ "src": "icon-192x192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "SOS Darurat",
+      "short_name": "SOS",
+      "description": "Tombol darurat GPS 1-klik untuk medis kritis",
+      "url": "/index.html?tab=sos",
+      "icons": [{ "src": "icon-192x192.png", "sizes": "192x192" }]
+    }
+  ]
+}
